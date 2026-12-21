@@ -224,7 +224,7 @@ gruppe('abgleich: stört das Tippen nicht', async t => {
   await a.p.locator('.wo-act .ck-f.w input').tap(); await a.p.keyboard.type('91,25');
   await a.ev(() => { window.__feld = document.activeElement; D = JSON.parse(JSON.stringify(D)); D.active.exercises[0].sets = 6; renderNachAbgleich(); });
   t('Feld behält Fokus und Eingabe', await a.ev(() => document.activeElement === window.__feld && window.__feld.value) === '91,25');
-  await a.ev(() => document.activeElement.blur()); await a.warte(80);
+  await a.ev(() => document.activeElement.blur()); await a.warte(520);
   t('danach steht der neue Stand da, die Eingabe bleibt', await a.p.locator('.wo-act .ck-s:not(.plus)').count() === 6 && await a.zahl('w') === '91,25', await a.zahl('w'));
   await a.tipp('.wo-act .wo-log', 200); t('und wird gespeichert', (await a.satz()).startsWith('91.25x'), await a.satz());
   await a.ctx.close();
@@ -242,10 +242,53 @@ gruppe('cloud: zwei Geräte, ein Training', async t => {
   await A.p.locator('.wo-act .ck-f.w input').tap(); await A.p.keyboard.type('77,5');
   await B.warte(750); await B.tipp('.wo-act .wo-log', 200); await hin(B);
   t('Kommt dabei etwas an, tippt A ungestört weiter', await A.ev(() => document.activeElement.value) === '77,5' && (await A.satz()).split(' ').length === 3, [await A.ev(() => document.activeElement.value), await A.satz()]);
-  await A.ev(() => document.activeElement.blur()); await A.warte(100);
+  await A.ev(() => { D.active.exercises.unshift(D.active.exercises.splice(3, 1)[0]); }); const nameA = await A.p.locator('.wo-act .ck-id .n').textContent();
+  await A.warte(750); await A.tipp('.wo-act .wo-log', 600);
+  t('Speichern in diesem Moment trifft die Übung, die auf der Karte steht, mit dem getippten Gewicht', await A.ev(n => { const e = D.active.exercises.find(x => exKurz(x.name) === n); const l = e.logged.at(-1); return e.logged.length === 4 && l.w === 77.5; }, nameA), await A.ev(() => D.active.exercises.map(e => e.name + ':' + e.logged.map(l => l.w)).filter(x => !x.endsWith(':'))));
+  await A.warte(100);
   const n = await A.ev(() => D.history.length); await A.ev(() => endWorkout()); await hin(A);
   t('A speichert: einmal in der Historie, B steht auf Start', await B.ev(() => D.history.length) === n + 1 && await B.ev(() => !D.active) && await B.p.locator('#s-dash.active').isVisible(), [n, await B.ev(() => D.history.length)]);
   t('keine Fehler', !A.fehler.length && !B.fehler.length, [A.fehler, B.fehler]); await A.ctx.close(); await B.ctx.close();
+});
+gruppe('korrigieren: leere und falsche Eingaben', async t => {
+  const a = await app(); await a.start(); await a.tipp('.wo-act .wo-log', 250); const vor = await a.satz();
+  for (const v of ['', '0', '-3']) { await a.tipp('.wo-act .ck-s.on', 350); await a.p.locator('#edit-set-r').fill(v); await a.tipp('#se-save', 200);
+    t(`Wiederholungen „${v}“: Meldung statt Absturz, nichts gespeichert`, await a.p.locator('#edit-set-r-err').isVisible() && await a.satz() === vor, [await a.satz(), a.fehler]); await a.ev(() => cm('m-setedit')); await a.warte(250); }
+  t('keine Fehler', !a.fehler.length, a.fehler); await a.ctx.close();
+});
+gruppe('cardio: Stufe mit Komma, ganze Minuten', async t => {
+  const a = await app(); await a.start();
+  await a.ev(() => { D.active.exercises.unshift({ id: 78, name: 'Laufband', sets: 2, rmin: 10, rmax: 20, rir: null, type: 'main', muscle: 'legs', note: '', logged: [] }); renderWo(); });
+  await a.p.locator('.wo-act .ck-f.w input').fill('22'); await a.p.locator('.wo-act .ck-f.r input').fill('2,5'); await a.tipp('.wo-act .wo-log', 250);
+  t('22 Minuten, Stufe 2,5', JSON.stringify(await a.ev(() => { const l = D.active.exercises[0].logged[0]; return [l.r, l.w]; })) === '[22,2.5]', await a.ev(() => D.active.exercises[0].logged[0]));
+  t('Meldung mit Komma', /2,5/.test(await a.p.locator('#toast').textContent())); await a.ctx.close();
+});
+gruppe('woche: an einem anderen Tag gemacht ist nicht verpasst', async t => {
+  const a = await app({ leer: true });
+  const r = await a.ev(() => {
+    const echt = Date; const o = {};
+    const heute = new echt(2026, 11, 24, 12); window.Date = class extends echt { constructor(...x) { super(...(x.length ? x : [+heute])); } static now() { return +heute; } };
+    const nenn = () => [...document.querySelectorAll('.wt')].map(e => e.className.replace('wt ', '')).join(' ');
+    D.history = []; renderDash(); o.leer = nenn();
+    D.history = [{ id: 'x', date: '21.12.2026', planKey: 'FullBody_A', duration: 60, sets: [] }]; renderDash(); o.montag = nenn(); window.Date = echt; return o;
+  });
+  t('ohne Training: Dienstag verpasst', r.leer.split(' ')[1] === 'verpasst', r); t('A am Montag gemacht: Montag Haken, Dienstag frei', r.montag.startsWith('fertig frei'), r); await a.ctx.close();
+});
+gruppe('überspringen: gemachte Sätze zählen', async t => {
+  const a = await app(); await a.start(); await a.tipp('.wo-act .wo-log', 750); await a.tipp('.wo-act .wo-log', 300);
+  await a.tipp('.ck-t:has-text("Mehr")', 400); await a.tipp('.alt-item:has-text("Rest überspringen")', 300);
+  t('nächste Übung ist dran', await a.ev(() => activeIndex(D.active.exercises)) === 1); await a.tipp('#toast .ta-b', 250);
+  t('Rückgängig: wieder vier Sätze', await a.ev(() => D.active.exercises[0].sets === 4 && activeIndex(D.active.exercises) === 0));
+  await a.ev(() => { skipEx(0); endWorkout(); }); await a.warte(200);
+  t('beide Sätze stehen in der Historie', await a.ev(() => D.history.at(-1).sets.length) === 2); t('keine Fehler', !a.fehler.length, a.fehler); await a.ctx.close();
+});
+gruppe('zahl: antippen und tippen ersetzt', async t => {
+  const a = await app(); await a.start(); const feld = a.p.locator('.wo-act .ck-f.w input');
+  await feld.tap(); await a.p.keyboard.type('91,25'); t('sofort getippt', await feld.inputValue() === '91,25', await feld.inputValue());
+  await a.ev(() => document.activeElement.blur()); await feld.tap(); await a.warte(150);
+  await a.ev(() => { const e = document.activeElement; e.setSelectionRange(1, 1); }); await a.p.keyboard.type('70'); t('auch wenn das Gerät den Cursor dazwischen setzt (Safari)', await feld.inputValue() === '70', await feld.inputValue());
+  await a.ev(() => document.activeElement.blur()); await feld.tap(); await a.warte(400); await feld.tap(); await a.p.keyboard.press('End'); await a.p.keyboard.type(',5'); t('zweiter Tipp setzt den Cursor, Ergänzen geht', await feld.inputValue() === '70,5', await feld.inputValue());
+  await a.tipp('.wo-act .wo-log', 200); t('gespeichert wie getippt', (await a.satz()).startsWith('70.5x'), await a.satz()); t('keine Fehler', !a.fehler.length, a.fehler); await a.ctx.close();
 });
 gruppe('supersatz: Paare bleiben Paare', async t => {
   const a = await app();
