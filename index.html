@@ -11621,7 +11621,9 @@ document.addEventListener('beforeinput',e=>{
   zahlFrisch=null;
   if(!f||e.target!==f.el||e.inputType!=='insertText'||!/^\d$/.test(e.data||''))return;
   e.preventDefault();
-  f.el.value=e.data;
+  /* Erst leeren: Gleicher Wert (8 im Feld, 8 getippt) ließe die Markierung
+     stehen, und die nächste Ziffer ersetzte die erste. */
+  f.el.value='';f.el.value=e.data;
   f.el.dispatchEvent(new Event('input',{bubbles:true}));
 },true);
 /* Kommazahlen gibt es beim Gewicht und bei der Stufe, nicht bei

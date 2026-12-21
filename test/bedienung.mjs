@@ -288,6 +288,8 @@ gruppe('zahl: antippen und tippen ersetzt', async t => {
   await a.ev(() => document.activeElement.blur()); await feld.tap(); await a.warte(150);
   await a.ev(() => { const e = document.activeElement; e.setSelectionRange(1, 1); }); await a.p.keyboard.type('70'); t('auch wenn das Gerät den Cursor dazwischen setzt (Safari)', await feld.inputValue() === '70', await feld.inputValue());
   await a.ev(() => document.activeElement.blur()); await feld.tap(); await a.warte(400); await feld.tap(); await a.p.keyboard.press('End'); await a.p.keyboard.type(',5'); t('zweiter Tipp setzt den Cursor, Ergänzen geht', await feld.inputValue() === '70,5', await feld.inputValue());
+  for (const [steht, tippt] of [['8', '8,5'], ['8', '85'], ['1', '12'], ['102,5', '100']]) { await a.ev(() => document.activeElement.blur()); await feld.fill(steht); await a.ev(() => document.activeElement.blur()); await feld.tap(); await a.p.keyboard.type(tippt); t(`${steht} im Feld, ${tippt} getippt`, await feld.inputValue() === tippt, await feld.inputValue()); }
+  await a.ev(() => document.activeElement.blur()); await feld.fill('70,5');
   await a.tipp('.wo-act .wo-log', 200); t('gespeichert wie getippt', (await a.satz()).startsWith('70.5x'), await a.satz()); t('keine Fehler', !a.fehler.length, a.fehler); await a.ctx.close();
 });
 gruppe('supersatz: Paare bleiben Paare', async t => {
