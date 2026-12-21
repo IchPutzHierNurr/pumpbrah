@@ -112,6 +112,7 @@ window.firebaseGeladen=new Promise(function(fertig){
      deshalb das System-Menü statt des Satz-Editors. */
   -webkit-touch-callout:none;
 }
+input,textarea,select,button{font-family:inherit}
 input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 html{
   -webkit-text-size-adjust:100%;text-size-adjust:100%;
@@ -2340,6 +2341,18 @@ code.sr-code{cursor:auto}
   .held-fig{width:min(70%,262px)}
 }
 
+@media (max-height:600px) and (orientation:portrait){
+  .ck-stage{height:58px}
+  .ck-fig{width:112px;top:-12px}
+  .ck-pm{height:46px}
+  .ck-z input{height:44px;font-size:52px}
+  .ck-f.r .ck-pm{height:42px}
+  .ck-f.r .ck-z input{height:38px}
+  .ck .wo-log{height:52px;margin-top:8px}
+  .ck-rir .rir-c{height:38px;width:38px}
+}
+/* Unter dem festen Knopf eines Fensters scheint nichts durch. */
+.mdl .sheet-cta{background:linear-gradient(180deg,transparent,#14161b 22%);box-shadow:0 48px 0 #14161b}
 /* --- Abschnitte: Titel in der Schrift der Zahlen, ohne Strich --- */
 .st{position:static;margin:30px 4px 12px;padding:0;background:none;font-family:'Bebas Neue',sans-serif;font-size:var(--fs-30);font-weight:400;line-height:1;letter-spacing:.01em;color:var(--text)}
 .st::before,.st::after{display:none}
@@ -2415,6 +2428,24 @@ code.sr-code{cursor:auto}
   /* „NEUER PR!" steht still in der Mitte; celebratePR() nimmt es nach 1,5 s weg. */
   .pr-badge{animation:none!important;opacity:1;transform:translate(-50%,-50%)}
 }
+
+/* --- Kleine iPhones: steht am Ende, damit es alles darüber überstimmt --- */
+@media (max-width:359px){
+  .mt{font-size:24px;letter-spacing:0;gap:8px}
+  .mt-act .btn{padding:0 11px;gap:6px}
+  .mt>span{overflow-wrap:normal}
+  #m-add .ig select,#m-lib-edit .ig select{padding-left:9px;padding-right:20px;letter-spacing:-.03em}
+  #libe-list .alt-item{gap:8px;padding:12px 10px}
+  #libe-list .alt-ico{display:none}
+}
+/* Kleine iPhones: Die Figur der Anmeldung bleibt über dem Text oder geht. */
+@media (max-height:740px){
+  .login-fig{height:44%}
+  .login-fig .ex-img{width:min(82%,300px)}
+  #login-screen .login-logo{font-size:64px}
+  .login-sub{margin-bottom:14px}
+}
+@media (max-height:620px){.login-fig .ex-img{display:none}}
 </style>
 </head>
 <body class="no-nav">
@@ -3697,15 +3728,20 @@ function startSync(){
 /* Nach einem Abgleich neu zeichnen — außer es wird gerade eine Zahl auf der
    Übungskarte getippt (21.12.): Das Neuzeichnen nähme dem Feld den Fokus und
    klappte die Tastatur zu. Dann wartet es, bis das Feld verlassen ist. */
-let abgleichWartet=false;
+let abgleichFeld=null;
 function renderNachAbgleich(){
   const feld=document.activeElement;
   if(feld&&feld.matches&&feld.matches('#wo-c input')&&D.active){
-    if(abgleichWartet)return;
-    abgleichWartet=true;
-    feld.addEventListener('blur',()=>setTimeout(()=>{abgleichWartet=false;renderNachAbgleich()},0),{once:true});
+    /* Am Feld selbst gemerkt, nicht als Ja/Nein: Verschwindet das Feld ohne
+       blur, hinge die Marke sonst fest. */
+    if(abgleichFeld===feld)return;
+    abgleichFeld=feld;
+    /* 400 ms Luft: Ein Tipp auf „Speichern“ verlässt erst das Feld und klickt
+       dann. Sofort gezeichnet, verschwand der Knopf unter dem Finger. */
+    feld.addEventListener('blur',()=>setTimeout(()=>{if(abgleichFeld===feld)abgleichFeld=null;renderNachAbgleich()},400),{once:true});
     return;
   }
+  abgleichFeld=null;
   renderAll();profilNachAbgleich();
 }
 /* renderAll zeichnet das Profil nicht (10.11.): Nach einem Abgleich zeigte es
@@ -5915,7 +5951,7 @@ function svgChart(data,opts={}){
     if(zeigeWert){
       const mp=pts[mark],txt=fmt(data[mark].v)+(unit?'\u00a0'+unit:'');
       const half=txt.length*3.6;
-      svg+=`<text x="${Math.max(half+2,Math.min(W-half-2,mp.x)).toFixed(1)}" y="${(mp.y-15).toFixed(1)}" class="chart-last" text-anchor="middle" style="fill:${color}">${esc(txt)}</text>`;
+      svg+=`<text x="${Math.max(pad.l+half,Math.min(W-half-2,mp.x)).toFixed(1)}" y="${(mp.y-15).toFixed(1)}" class="chart-last" text-anchor="middle" style="fill:${color}">${esc(txt)}</text>`;
     }
   }
   svg+=`</svg>`;
@@ -7155,6 +7191,11 @@ function pickRirEdit(v){
   markRir('se-rir-circles',v);
 }
 function closeSetEditor(){setEditRef=null;cm('m-setedit')}
+/* Meldung am Feld und Fokus hinein. */
+function showLogErr(id,text){
+  showFieldErr(id,text);
+  document.getElementById(id)?.focus();
+}
 function saveEditSet(ei,si){
   const ziel=findeSatzZiel(ei,si);
   const eintrag=ziel?ziel.ex.logged[ziel.si]:null;
@@ -7215,10 +7256,24 @@ function deleteSet(ei,si){
 function skipEx(ei){
   const ex=activeExercisesSafe()[ei];
   if(!ex)return;
-  /* Überspringen löscht nichts: geloggte Sätze bleiben in der Übung, sie
-     zählen nur nicht in die Session. Statt einer Rückfrage gibt es deshalb
-     „Rückgängig“ — die Übung wird über ihr Objekt gefunden, weil sie sich in
-     den acht Sekunden verschoben haben kann. */
+  /* Gemachte Sätze zählen immer (21.12.): Wer nach zwei Sätzen überspringt,
+     meint den Rest. Vorher fehlten die beiden Sätze in der Historie. Die
+     Übung endet dann mit ihren geloggten Sätzen und steht in „Erledigt“. */
+  const n=(ex.logged||[]).length;
+  if(n){
+    const vorher=ex.sets;
+    ex.sets=n;
+    if(D.active.openEx===ei)D.active.openEx=null;
+    save();renderWo();
+    toastAction(`${exKurz(ex.name)} beendet, ${n===1?'1 Satz zählt':n+' Sätze zählen'}`,'Rückgängig',()=>{
+      if(!activeExercisesSafe().includes(ex))return;
+      ex.sets=Math.max(vorher,ex.logged.length);save();renderWo();
+    });
+    return;
+  }
+  /* Ohne Sätze zählt die Übung nicht in die Session. Statt einer Rückfrage
+     gibt es „Rückgängig“ — die Übung wird über ihr Objekt gefunden, weil sie
+     sich in den acht Sekunden verschoben haben kann. */
   ex.skipped=true;
   save();renderWo();
   toastAction(`${ex.name} übersprungen`,'Rückgängig',()=>{
@@ -10860,11 +10915,15 @@ function planKuerzel(k){
 function wochenStreifen(){
   const heute=(new Date().getDay()+6)%7,mo=new Date();
   mo.setHours(12,0,0,0);mo.setDate(mo.getDate()-heute);
+  const woche=Array.from({length:7},(_,i)=>{const d=new Date(mo);d.setDate(mo.getDate()+i);return dateKey(d.toLocaleDateString('de-DE'))});
+  const gemacht=new Set((D.history||[]).filter(h=>h&&woche.includes(dateKey(h.date))).map(h=>h.planKey));
   const felder=['Mo','Di','Mi','Do','Fr','Sa','So'].map((t,i)=>{
     const d=new Date(mo);d.setDate(mo.getDate()+i);
     const dk=dateKey(d.toLocaleDateString('de-DE'));
     const s=(D.history||[]).filter(h=>h&&dateKey(h.date)===dk).pop();
-    const k=Object.keys(D.plan||{}).find(x=>parseDayString(D.plan[x].day).includes(t));
+    let k=Object.keys(D.plan||{}).find(x=>parseDayString(D.plan[x].day).includes(t));
+    /* Früher in der Woche geplant, aber an einem anderen Tag gemacht: nicht verpasst. */
+    if(k&&i<heute&&gemacht.has(k))k=undefined;
     const lauft=!!D.active&&i===heute;
     const art=s?'fertig':lauft?'lauft':k?(i<heute?'verpasst':'geplant'):'frei';
     const wort=TAGE[t]+(i===heute?', heute':'')+': '+(s?planDisplayName(s.planKey||'Workout')+' erledigt':lauft?'Training läuft':k?planDisplayName(k)+(i<heute?' nicht gemacht':' geplant'):'Pause');
@@ -11182,7 +11241,7 @@ function logSet(ex,a,b,rir,note){
   renderWo();
   const melde=text=>toastSatz(text,ex,ex.logged.length-1);
   if(cardio){
-    melde(`${entry.r} min${entry.w?` · Stufe ${entry.w}`:''}`);
+    melde(`${entry.r} min${entry.w?` · Stufe ${de(entry.w)}`:''}`);
   }else if(isPR){
     /* Nur die Marke, keine zweite Meldung mit demselben Inhalt (21.12.): Auf
        dem iPhone SE lagen beide aufeinander. Der Satz steht in der Leiste, ein
@@ -11490,7 +11549,13 @@ function ckDraft(ex){
   ckDrafts.set(id,d);
   return d;
 }
-function ckEx(ei){return activeExercisesSafe()[ei]||null}
+/* Wartet ein Abgleich auf das Ende des Tippens, ist die Karte älter als die
+   Liste: Dann zählt die Übung, die draufsteht, nicht ihr Platz von vorhin. */
+function ckEx(ei){
+  const list=activeExercisesSafe();
+  const karte=abgleichFeld&&document.querySelector(`.ck-in[data-ei="${ei}"]`);
+  return(karte?list.find(e=>String(e.id)===karte.dataset.id):list[ei])||null;
+}
 function ckTouch(ei){const ex=ckEx(ei);if(!ex)return null;const d=ckDraft(ex);d.touched=true;return d}
 /* Schritt: 2,5 kg, unter 20 kg 1 kg — Seitheben mit 9 kg springt nicht auf
    11,5. Alles andere tippt man in die Zahl. Wiederholungen, Minuten und Stufe
@@ -11534,13 +11599,42 @@ function ckHalten(e,ei,k,dir){
   ['pointerup','pointercancel','scroll'].forEach(t=>window.addEventListener(t,stop,true));
 }
 function ckTipp(ei,k,dir){if(ckLang){ckLang=false;return}ckStep(ei,k,dir)}
+/* Eine angetippte Zahl wird ersetzt, nicht ergänzt (21.12.). Chrome markiert
+   sie mit select() beim Fokus; Safari setzt danach den Cursor an die
+   Tippstelle, und aus 40 wurde mit „91,25“ 491,25. Deshalb wird nach dem Tipp
+   noch einmal markiert, und falls auch das nicht hält, ersetzt die erste
+   Ziffer den alten Wert. Wer ein zweites Mal ins Feld tippt, will den Cursor
+   setzen: Dann bleibt alles, wie das Gerät es macht. */
+let zahlFrisch=null;
+const istZahlfeld=el=>!!el&&el.tagName==='INPUT'&&/^(decimal|numeric)$/.test(el.inputMode||'');
+document.addEventListener('focusin',e=>{
+  const el=e.target;
+  if(!istZahlfeld(el))return;
+  zahlFrisch={el,wert:el.value,tipps:0};
+  const alles=()=>{if(document.activeElement===el&&zahlFrisch&&zahlFrisch.el===el&&zahlFrisch.tipps<2&&el.value===zahlFrisch.wert)el.select()};
+  setTimeout(alles,0);setTimeout(alles,90);
+});
+document.addEventListener('focusout',()=>{zahlFrisch=null});
+document.addEventListener('click',e=>{if(zahlFrisch&&e.target===zahlFrisch.el&&++zahlFrisch.tipps>1)zahlFrisch=null},true);
+document.addEventListener('beforeinput',e=>{
+  const f=zahlFrisch;
+  zahlFrisch=null;
+  if(!f||e.target!==f.el||e.inputType!=='insertText'||!/^\d$/.test(e.data||''))return;
+  e.preventDefault();
+  f.el.value=e.data;
+  f.el.dispatchEvent(new Event('input',{bubbles:true}));
+},true);
+/* Kommazahlen gibt es beim Gewicht und bei der Stufe, nicht bei
+   Wiederholungen und Minuten. */
+function ckKomma(ex,k){return isCardioExercise(ex)?k==='r':k==='w'}
 function ckTippen(ei,k,inp){
   const d=ckTouch(ei);if(!d)return;
   const v=parseFloat(String(inp.value).replace(',','.'));
-  d[k]=Number.isFinite(v)?Math.min(k==='w'?2000:999,Math.max(0,k==='w'?v:Math.round(v))):null;
+  const komma=ckKomma(ckEx(ei),k);
+  d[k]=Number.isFinite(v)?Math.min(k==='w'?2000:999,Math.max(0,komma?Math.round(v*100)/100:Math.round(v))):null;
   ckFehler(ei,null);
 }
-function ckFertig(ei,k,inp){const ex=ckEx(ei);if(ex){const d=ckDraft(ex);inp.value=d[k]===null?'':de(d[k])}}
+function ckFertig(ei,k,inp){const ex=ckEx(ei);if(ex&&!abgleichFeld){const d=ckDraft(ex);inp.value=d[k]===null?'':de(d[k])}}
 function ckRir(ei,v){const d=ckTouch(ei);if(!d)return;d.rir=v;markRir('ck-rir-'+ei,v)}
 function ckNotiz(ei){
   const ex=ckEx(ei);if(!ex)return;
@@ -11560,14 +11654,21 @@ function ckFehler(ei,text,k){
 function ckSave(ei){
   unlockAudio();
   if(Date.now()-ckSavedAt<700)return;
-  const ex=ckEx(ei);
-  if(!ex)return;
+  const ex=ckEx(ei),karte=document.querySelector(`.ck-in[data-ei="${ei}"]`);
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  if(abgleichFeld&&(!ex||ex.logged.length>=ex.sets)){toast('Diese Übung ist auf dem anderen Gerät schon fertig');return}
+  if(!ex)return;
+  if(abgleichFeld&&karte){
+    /* Gespeichert wird, was zu sehen ist, auch wenn der Satz inzwischen eine
+       andere Nummer hat. */
+    const d=ckDraft(ex);d.touched=true;
+    ['w','r'].forEach(k=>{const v=parseFloat(String(karte.querySelector(`.ck-f.${k} input`).value).replace(',','.'));d[k]=Number.isFinite(v)?v:null});
+  }
   const d=ckDraft(ex),cardio=isCardioExercise(ex);
   if((cardio?d.w:d.r)>=1){
     ckSavedAt=Date.now();
     const id=ckId(ex);
-    logTgt={exIdx:ei};
+    logTgt={exIdx:activeExercisesSafe().indexOf(ex)};
     logSet(ex,d.w||0,d.r||0,d.rir,d.note.trim());
     ckDrafts.delete(id);
     return;
@@ -11612,7 +11713,7 @@ function ckFeld(ex,ei,k,d){
   const einheit=k==='w'?(cardio?'min':'kg'):(cardio?'Stufe':'Wdh.');
   const pm=(dir,ic,wort)=>`<button type="button" class="ck-pm" aria-label="${was} ${wort}" onpointerdown="ckHalten(event,${ei},'${k}',${dir})" onclick="ckTipp(${ei},'${k}',${dir})">${icon(ic,24)}</button>`;
   return `<div class="ck-f ${k}">${pm(-1,'minus','verringern')}`+
-    `<label class="ck-z"><input type="text" inputmode="${k==='w'&&!cardio?'decimal':'numeric'}" enterkeyhint="done" autocomplete="off" aria-label="${was}" placeholder="0" value="${d[k]===null?'':esc(de(d[k]))}" `+
+    `<label class="ck-z"><input type="text" inputmode="${ckKomma(ex,k)?'decimal':'numeric'}" enterkeyhint="done" autocomplete="off" aria-label="${was}" placeholder="0" value="${d[k]===null?'':esc(de(d[k]))}" `+
       `onfocus="this.select()" oninput="ckTippen(${ei},'${k}',this)" onblur="ckFertig(${ei},'${k}',this)" onkeydown="if(event.key==='Enter')this.blur()"><span>${einheit}</span></label>`+
     `${pm(1,'plus','erhöhen')}</div>`;
 }
@@ -11636,7 +11737,7 @@ function ckBody(ex,ei,ziel,gruppe){
   h+=ckLeiste(ex,ei);
   if(!fertig){
     const d=ckDraft(ex),zuletzt=ckZuletzt(ex);
-    h+=`<div class="ck-in" data-ei="${ei}">`+
+    h+=`<div class="ck-in" data-ei="${ei}" data-id="${attr(ex.id)}">`+
       (zuletzt?`<button type="button" class="ck-last" onclick="showExHist('${safe}')"><span>${zuletzt}</span>${icon('chev',14)}</button>`:'')+
       ckFeld(ex,ei,'w',d)+ckFeld(ex,ei,'r',d)+
       (cardio?'':`<div class="ck-rir"><div class="rir-lab" id="ck-rirl-${ei}">${rirText(d.rir)}</div>`+
@@ -11920,7 +12021,8 @@ function openExerciseMenu(ei){
   document.getElementById('alt-list').innerHTML=
     (ex.skipped
       ?`<button class="alt-item" onclick="cm('m-alt');unskipEx(${ei})"><span class="alt-ico">↩</span><span style="flex:1"><div class="alt-name">Doch machen</div><div class="alt-meta">Übersprungen rückgängig</div></span></button>`
-      :`<button class="alt-item" onclick="cm('m-alt');skipEx(${ei})"><span class="alt-ico">⏭</span><span style="flex:1"><div class="alt-name">Übung überspringen</div><div class="alt-meta">Zählt nicht in die Session</div></span></button>`)+
+      :ex.logged.length>=ex.sets?''
+      :`<button class="alt-item" onclick="cm('m-alt');skipEx(${ei})"><span class="alt-ico">⏭</span><span style="flex:1"><div class="alt-name">${ex.logged.length?'Rest überspringen':'Übung überspringen'}</div><div class="alt-meta">${ex.logged.length?(ex.logged.length===1?'Dein Satz zählt':`Deine ${ex.logged.length} Sätze zählen`):'Zählt nicht in die Session'}</div></span></button>`)+
     (ex.sets>Math.max(1,ex.logged.length)?`<button class="alt-item" onclick="cm('m-alt');adjustActiveSets(${ei},-1)"><span class="alt-ico">${icon('minus',20)}</span><span style="flex:1"><div class="alt-name">Ein Satz weniger</div><div class="alt-meta">Heute ${esc(ex.sets-1)} statt ${esc(ex.sets)}</div></span></button>`:'')+
     `<button class="alt-item" onclick="cm('m-alt');openExNote('${safe}')"><span class="alt-ico">${icon('note',20)}</span><span style="flex:1"><div class="alt-name">Notiz zur Übung</div><div class="alt-meta">Wird bei jeder Session angezeigt</div></span></button>`+
     (woMoveTarget(liste,ei,-1)>=0?`<button class="alt-item" onclick="cm('m-alt');moveActiveExercise(${ei},-1)"><span class="alt-ico">↑</span><span style="flex:1"><div class="alt-name">Nach oben schieben</div><div class="alt-meta">Reihenfolge in dieser Session</div></span></button>`:'')+
