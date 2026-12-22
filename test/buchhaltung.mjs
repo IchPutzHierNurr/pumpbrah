@@ -6,25 +6,27 @@ const a = await boot({ dpr: 1, reduced: true });
 const r = await a.ev(({ seed, N }) => {
   let s = seed; const rnd = () => (s = (s * 48271) % 2147483647) / 2147483647, z = n => Math.floor(rnd() * n), aus = l => l[z(l.length)];
   const funde = [], spur = [], stat = {}; window.confirm = () => true;
-  const zaehl = () => D.active ? D.active.exercises.map(e => e.logged.map(l => [l.w, l.r, l.rir, l.note || '', l.t].join('/')).sort()) : [];
+  const zaehl = () => D.active ? D.active.exercises.map(e => e.logged.map(key).sort()) : [];
   const flach = () => zaehl().flat().sort().join('|'); let buch = [];
-  const key = l => [l.w, l.r, l.rir, l.note || '', l.t].join('/');
+  const key = l => [l.w, l.r, l.rir, l.note || '', (l.t % 1).toFixed(3)].join('/');
+  /* Tippen heißt: ins sichtbare Feld. */
+  const tippe = (ei, k, v) => { const f = document.querySelector(`.ck-in[data-ei="${ei}"] .ck-f.${k} input`); if (!f) { funde.push('kein Feld auf der Karte'); return; } f.value = v; f.dispatchEvent(new Event('input', { bubbles: true })); };
   const A = {
     start() { if (!D.active) { startWorkout(aus(Object.keys(D.plan))); buch = []; } },
     satz() { if (!D.active) return; const offen = D.active.exercises.map((e, i) => i).filter(i => { const e = D.active.exercises[i]; return !e.skipped && e.logged.length < e.sets; }); if (!offen.length) return; const ei = rnd() < .6 ? activeIndex(D.active.exercises) : aus(offen); if (ei < 0) return;
-      if (ei !== activeIndex(D.active.exercises)) { D.active.openEx = ei; renderWo(); }
+      if (ei !== activeIndex(D.active.exercises) || !document.querySelector(`.ck-in[data-ei="${ei}"]`)) { D.active.openEx = ei; renderWo(); }
       const ex = D.active.exercises[ei], card = isCardioExercise(ex);
-      for (let i = 0; i < z(4); i++) ckStep(ei, aus(['w', 'r']), aus([1, -1])); if (rnd() < .4) { const v = aus(['82,5', '60', '7,25', '0', '100']); ckTippen(ei, 'w', { value: v }); } if (rnd() < .3) ckTippen(ei, 'r', { value: aus(['8', '12', '1', '5']) }); if (rnd() < .4) ckRir(ei, z(6)); if (rnd() < .15) { ckDraft(ex).notiz = true; ckNotizText(ei, 'N' + z(99)); }
+      for (let i = 0; i < z(4); i++) ckStep(ei, aus(['w', 'r']), aus([1, -1])); if (rnd() < .4) { const v = aus(['82,5', '60', '7,25', '0', '100']); tippe(ei, 'w', v); } if (rnd() < .3) tippe(ei, 'r', aus(['8', '12', '1', '5'])); if (rnd() < .4) ckRir(ei, z(6)); if (rnd() < .15) { ckDraft(ex).notiz = true; ckNotizText(ei, 'N' + z(99)); }
       if (rnd() < .3) renderWo();
       const d = { ...ckDraft(ex) }, vorher = ex.logged.length; ckSavedAt = 0; ckSave(ei);
-      const ok = (card ? d.w : d.r) >= 1; const l = ex.logged.at(-1);
+      const ok = card ? d.w >= 1 : d.r >= 1 && (d.w !== null || ohneHantel(ex)); const l = ex.logged.at(-1);
       if (ok) { if (ex.logged.length !== vorher + 1) funde.push('nicht gespeichert'); else { const soll = card ? [d.r || 0, Math.round(d.w), d.rir] : [d.w || 0, d.r, d.rir]; if (JSON.stringify([l.w, l.r, l.rir]) !== JSON.stringify(soll)) funde.push('anders gespeichert ' + JSON.stringify([soll, l])); l.t = l.t + Math.round(rnd() * 1e6) / 1e6; save(); buch.push(key(l)); } } else if (ex.logged.length !== vorher) funde.push('ohne Wiederholungen gespeichert'); },
     aendern() { const l = D.active && D.active.exercises.map((e, i) => i).filter(i => D.active.exercises[i].logged.length); if (!l || !l.length) return; const ei = aus(l), e = D.active.exercises[ei], si = z(e.logged.length), alt = key(e.logged[si]); openSetEditor(ei, si); document.getElementById('edit-set-w').value = aus([50, 62.5, 80]); document.getElementById('edit-set-r').value = aus(['9', '11', '', '0']); document.getElementById('se-save').click(); cm('m-setedit'); buch[buch.indexOf(alt)] = key(e.logged[si]); },
     loeschen() { const l = D.active && D.active.exercises.map((e, i) => i).filter(i => D.active.exercises[i].logged.length); if (!l || !l.length) return; const ei = aus(l), e = D.active.exercises[ei], si = z(e.logged.length), alt = key(e.logged[si]); deleteSet(ei, si); if (rnd() < .5) { const b = document.querySelector('#toast .ta-b'); if (b) b.click(); } else buch.splice(buch.indexOf(alt), 1); },
     skip() { if (D.active) skipEx(z(D.active.exercises.length)); if (rnd() < .4) document.querySelector('#toast .ta-b')?.click(); }, unskip() { if (D.active) unskipEx(z(D.active.exercises.length)); },
     mehr() { if (D.active) adjustActiveSets(z(D.active.exercises.length), aus([1, -1])); },
     schieben() { if (D.active) moveActiveExercise(z(D.active.exercises.length), aus([1, -1])); },
-    tausch() { if (!D.active) return; const ei = z(D.active.exercises.length); openAlternative(ei); if (altState.list.length) swapActiveExercise(ei, z(altState.list.length)); if (rnd() < .3) document.querySelector('#toast .ta-b')?.click(); cm('m-alt'); },
+    tausch() { if (!D.active) return; const ei = z(D.active.exercises.length); openAlternative(ei); if (altState.list.length) swapActiveExercise(z(altState.list.length)); if (rnd() < .3) document.querySelector('#toast .ta-b')?.click(); cm('m-alt'); },
     super() { if (!D.active) return; const l = D.active.exercises, i = z(l.length - 1); if (!l[i].ss && !l[i + 1].ss) { l[i].ss = l[i + 1].ss = 'S' + z(9999); renderWo(); } },
     auf() { if (D.active) toggleWoRow(z(D.active.exercises.length)); }, dicht() { if (D.active) toggleWorkoutCompact(); }, erledigt() { if (D.active) toggleWoDone(); },
     laden() { const v = flach(); D = JSON.parse(localStorage.getItem('pb_data')); normalizeData(); renderAll(); if (flach() !== v) { funde.push('nach Neuladen anders'); buch = zaehl().flat(); } },

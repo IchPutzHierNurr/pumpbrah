@@ -65,7 +65,7 @@ gruppe('karte: speichern, ändern, tippen', async t => {
   await a.p.locator('.wo-act .ck-f.w input').fill('82,5');
   await a.ev(() => renderWo());
   t('Getippte 82,5 überlebt das Neuzeichnen', await a.zahl('w') === '82,5', await a.zahl('w'));
-  await a.tipp('.wo-act .wo-log', 60); await a.p.locator('.wo-act .wo-log').tap();
+  await a.ev(() => { document.querySelector('.wo-act .wo-log').click(); document.querySelector('.wo-act .wo-log').click(); });
   t('Komma wird verstanden, ein Doppeltipp speichert nur einmal', await a.satz() === '45x7@1 82.5x7@2', await a.satz());
   await a.warte(750);
   await a.p.locator('.wo-act .ck-f.r input').fill(''); await a.tipp('.wo-act .wo-log', 80);
@@ -292,6 +292,71 @@ gruppe('zahl: antippen und tippen ersetzt', async t => {
   await a.ev(() => document.activeElement.blur()); await feld.fill('70,5');
   await a.tipp('.wo-act .wo-log', 200); t('gespeichert wie getippt', (await a.satz()).startsWith('70.5x'), await a.satz()); t('keine Fehler', !a.fehler.length, a.fehler); await a.ctx.close();
 });
+gruppe('abgleich: Fenster und Rückgängig finden ihre Übung', async t => {
+  const a = await app(); await a.start();
+  const um = () => a.ev(() => { D = JSON.parse(JSON.stringify(D)); D.active.exercises.unshift(D.active.exercises.splice(3, 1)[0]); renderNachAbgleich(); });
+  const n = i => a.ev(i => D.active.exercises[i].name, i); const alt = await n(0);
+  await a.tipp('.ck-t:has-text("Tauschen")', 400); await um(); await a.tipp('.alt-row', 300);
+  t('Tauschen trifft die Übung aus dem Fenster', await n(0) !== alt && (await n(1)) !== alt && !(await a.ev(x => D.active.exercises.some(e => e.name === x), alt)), await a.ev(() => D.active.exercises.map(e => e.name)));
+  await a.tipp('.ck-t:has-text("Mehr")', 400); const ziel = await n(0); await um(); await a.tipp('.alt-item:has-text("Übung überspringen")', 250);
+  t('Menü trifft die Übung aus dem Fenster', await a.ev(x => D.active.exercises.find(e => e.name === x).skipped, ziel) === true);
+  await a.ev(() => { D = JSON.parse(JSON.stringify(D)); }); await a.tipp('#toast .ta-b', 250);
+  t('Rückgängig wirkt auch nach einem Abgleich', await a.ev(x => D.active.exercises.find(e => e.name === x).skipped, ziel) === false);
+  await a.tipp('.wo-act .wo-log', 250); await a.ev(() => skipEx(0)); await a.ev(() => { D = JSON.parse(JSON.stringify(D)); }); await a.tipp('#toast .ta-b', 250);
+  t('ebenso bei „Rest überspringen“', await a.ev(() => D.active.exercises[0].sets) > 1);
+  t('keine Fehler', !a.fehler.length, a.fehler); await a.ctx.close();
+});
+gruppe('abgleich: Notiz, RIR und Grenzen bleiben', async t => {
+  const a = await app(); await a.start(); await a.tipp('.ck-t:has-text("Notiz")'); await a.p.locator('.wo-act .ck-note').fill('Schulter zwickt'); await a.tipp('.wo-act .rir-c.rir-0');
+  await a.p.locator('.wo-act .ck-f.w input').tap(); await a.p.keyboard.type('99999');
+  await a.ev(() => { D = JSON.parse(JSON.stringify(D)); D.active.exercises[0].logged.push({ w: 50, r: 8, rir: 2, note: '', t: 5 }); renderNachAbgleich(); });
+  await a.tipp('.wo-act .wo-log', 600);
+  t('gespeichert wie auf der Karte, Gewicht begrenzt', await a.ev(() => { const l = D.active.exercises[0].logged; return l.length === 2 && l[1].rir === 0 && l[1].note === 'Schulter zwickt' && l[1].w === 2000; }), await a.ev(() => D.active.exercises[0].logged)); await a.ctx.close();
+});
+gruppe('plan: Tausch behält die Satzzahl des Plans', async t => {
+  const a = await app(); await a.start(); await a.ev(() => { D.active.exercises[0].sets = 2; renderWo(); });
+  await a.tipp('.ck-t:has-text("Tauschen")', 400); await a.tipp('.alt-row', 300); const neu = await a.ev(() => D.active.exercises[0].name);
+  await a.ev(() => hideToast()); await a.warte(400); await a.tipp('.ck-t:has-text("Mehr")', 400); await a.tipp('.alt-item:has-text("Dauerhaft im Plan")', 300);
+  t('auch später übers Menü, mit 4 statt 2 Sätzen', JSON.stringify(await a.ev(() => { const e = D.plan.FullBody_A.exercises[0]; return [e.name, e.sets]; })) === JSON.stringify([neu, 4]), await a.ev(() => D.plan.FullBody_A.exercises[0]));
+  await a.tipp('.ck-t:has-text("Mehr")', 400); t('danach steht es nicht mehr im Menü', await a.p.locator('.alt-item:has-text("Dauerhaft im Plan")').count() === 0);
+  await a.ev(() => { cm('m-alt'); openAlternative(1); swapActiveExercise(0); window.__n = D.active.exercises[1].name; D.active.exercises[0].logged.push({ w: 40, r: 8, rir: 2, note: '', t: Date.now() }); endWorkout(); }); await a.warte(150);
+  const knopf = await a.p.locator('#toast .ta-b').isVisible(); if (knopf) await a.p.evaluate(() => document.querySelector('#toast .ta-b').click());
+  t('„Auch im Plan“ geht auch nach dem Trainingsende', !knopf || await a.ev(() => D.plan.FullBody_A.exercises[1].name === window.__n), await a.ev(() => [D.plan.FullBody_A.exercises[1].name, window.__n])); await a.ctx.close();
+});
+gruppe('wenig Zeit: gemachte Sätze zählen', async t => {
+  const a = await app(); await a.start(); await a.ev(() => { const i = D.active.exercises.findIndex(e => /Seitheben/.test(e.name)); D.active.exercises[i].logged.push({ w: 9, r: 12, rir: 2, note: '', t: Date.now() }); trimWorkoutTo(10); endWorkout(); }); await a.warte(200);
+  t('der eine Satz steht in der Historie', await a.ev(() => !D.active && D.history.at(-1).sets.some(s => /Seitheben/.test(s.ex)))); await a.ctx.close();
+});
+gruppe('karte: leeres Gewicht, viele Sätze, Figur', async t => {
+  const a = await app({ leer: true, w: 375, h: 667 }); await a.start(); await a.tipp('.wo-act .wo-log', 200);
+  t('ohne Gewicht wird gefragt, nicht 0 kg gespeichert', await a.satz() === '' && /Gewicht/.test(await a.p.locator('.wo-act .ck-err').textContent()));
+  await a.p.locator('.wo-act .ck-f.w input').fill('0'); await a.tipp('.wo-act .wo-log', 300); t('eine getippte 0 gilt', (await a.satz()).startsWith('0x'), await a.satz());
+  const b = await a.p.locator('.wo-act .ck-s.plus').boundingBox(); await a.p.touchscreen.tap(b.x + b.width / 2, b.y + 4); await a.warte(250);
+  t('Plus gehört ganz der Leiste, nicht der Figur', await a.ev(() => D.active.exercises[0].sets) === 5 && await a.p.locator('.mbg.show').count() === 0, await a.ev(() => D.active.exercises[0].sets));
+  await a.ev(() => { const e = D.active.exercises[0]; e.sets = 12; e.logged = Array.from({ length: 11 }, () => ({ w: 102.5, r: 10, rir: 2, note: '', t: 1 })); renderWo(); }); await a.warte(500);
+  t('12 Sätze bleiben lesbar', await a.ev(() => [...document.querySelectorAll('.wo-act .ck-s')].every(e => e.getBoundingClientRect().width >= 44 && e.scrollWidth <= e.clientWidth + 1)) && await a.ev(() => document.documentElement.scrollWidth <= innerWidth));
+  await a.ev(() => { D.active.exercises[0].logged.length = 1; ckDraft(D.active.exercises[0]).w = 90; ckDraft(D.active.exercises[0]).touched = true; deleteSet(0, 0); D.active.exercises[0].logged.push({ w: 60, r: 8, rir: 2, note: '', t: 9 }); renderWo(); });
+  t('kein alter Entwurf nach dem Löschen', await a.zahl('w') === '60', await a.zahl('w')); await a.ctx.close();
+});
+gruppe('woche: Tage im Plan', async t => {
+  const a = await app({ leer: true });
+  const r = await a.ev(() => {
+    const echt = Date, heute = new echt(2026, 11, 26, 12); window.Date = class extends echt { constructor(...x) { super(...(x.length ? x : [+heute])); } static now() { return +heute; } };
+    const o = {}, ex = D.plan.FullBody_A.exercises, tag = d => ({ day: d, exercises: ex }), S = (d, k) => ({ id: d + k, date: d, planKey: k, duration: 60, sets: [] });
+    const nenn = () => [...document.querySelectorAll('.wt')].map(e => e.className.replace('wt ', '').replace(' heute', '')).join(' ');
+    D.plan = { A: tag('Mo, Do') }; D.history = [S('21.12.2026', 'A')]; renderDash(); o.zweimal = nenn();
+    D.plan = { Push: tag('Mi'), Pull: tag('Mi') }; D.history = [S('22.12.2026', 'Push')]; renderDash(); o.doppelt = nenn();
+    D.plan = { A: tag('Donnerstag') }; D.history = []; renderDash(); o.lang = nenn(); window.Date = echt; return o;
+  });
+  t('Mo gemacht, Do verpasst', r.zweimal === 'fertig frei frei verpasst frei frei frei', r); t('zwei Einheiten am selben Tag, eine nachgeholt: die andere fehlt', r.doppelt.split(' ')[2] === 'verpasst', r); t('ausgeschriebener Wochentag', r.lang.split(' ')[3] === 'verpasst', r);
+  await a.ev(() => { dashTag = 'gestern'; document.getElementById('d-tag').textContent = 'alt'; document.dispatchEvent(new Event('visibilitychange')); }); t('neuer Tag nach dem Hintergrund', await a.p.locator('#d-tag').textContent() !== 'alt'); await a.ctx.close();
+});
+gruppe('meldung: „Auch im Plan“ übersteht das Pausenende', async t => {
+  const a = await app(); await a.start(); await a.tipp('.wo-act .wo-log', 200); await a.ev(() => { openAlternative(1); swapActiveExercise(0); timerStartedAt -= 200000; }); await a.warte(600);
+  t('Knopf ist noch da', await a.p.locator('#toast .ta-b').isVisible() && /Plan/.test(await a.p.locator('#toast .ta-b').textContent()));
+  await a.ev(() => { openExNote('Bankdrücken'); document.getElementById('exn-text').value = 'Bank auf 5'; saveExNote(); }); await a.warte(150); t('Notiz steht sofort auf der Karte', /Bank auf 5/.test(await a.p.locator('.wo-act').textContent()));
+  await a.ev(() => { startTmr(); endWorkout(); }); t('nach dem Ende ist der Kopf nicht leer', await a.ev(() => !document.getElementById('wo-sticky-top').classList.contains('rest'))); await a.ctx.close();
+});
 gruppe('supersatz: Paare bleiben Paare', async t => {
   const a = await app();
   const r = await a.ev(() => {
@@ -300,7 +365,7 @@ gruppe('supersatz: Paare bleiben Paare', async t => {
     let g = -1; for (let i = 0; i < ex().length && g < 0; i++) { toggleSuperset(i); if (ex()[i].ss) g = i; }
     o.gekoppelt = g >= 0; if (g < 0) return o;
     startWorkout(key); const l = D.active.exercises, i = l.findIndex(e => e.ss);
-    openAlternative(i); swapActiveExercise(i, 0); o.nachTausch = allein(D.active.exercises); o.nochPaar = D.active.exercises.filter(e => e.ss).length;
+    openAlternative(i); swapActiveExercise(0); o.nachTausch = allein(D.active.exercises); o.nochPaar = D.active.exercises.filter(e => e.ss).length;
     D.active = null; delEx(ex().findIndex(e => e.ss)); o.nachLoeschen = allein(ex()); return o;
   });
   t('koppeln, tauschen, löschen: nie steht eine allein', r.gekoppelt && !r.nachTausch && r.nochPaar === 2 && !r.nachLoeschen, r);
@@ -309,7 +374,7 @@ gruppe('supersatz: Paare bleiben Paare', async t => {
 
 const los = gruppen.filter(([n]) => n.includes(nur));
 const warteschlange = [...los];
-await Promise.all(Array.from({ length: 4 }, async () => {
+await Promise.all(Array.from({ length: 6 }, async () => {
   while (warteschlange.length) {
     const [n, f] = warteschlange.shift();
     try { await f((was, ok, d) => pruef(n, was, ok, d)); } catch (e) { rot.push(`[${n}] Abbruch: ${String(e.message).split('\n').slice(0, 3).join(' ')}`); }
