@@ -2121,19 +2121,21 @@ code.sr-code{cursor:auto}
 .ck{position:relative;padding:0 14px 14px;overflow:hidden;background:var(--karte)}
 .wo-act.ck{border-radius:30px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 6px rgba(0,0,0,.34),0 24px 50px rgba(0,0,0,.4)}
 .wo-open.ck{border-radius:26px}
-.ck-stage{position:relative;height:142px;margin:0 -14px 12px;background:radial-gradient(60% 120% at 78% 0%,#66718c 0%,#3a4152 42%,rgba(31,35,44,0) 100%)}
+.ck-stage{position:relative;display:flex;align-items:flex-end;min-height:142px;margin:0 -14px 12px;background:radial-gradient(60% 120% at 78% 0%,#66718c 0%,#3a4152 42%,rgba(31,35,44,0) 100%)}
 .ck-stage::after{content:'';position:absolute;inset:auto 0 0;height:44px;background:linear-gradient(0deg,#1f232c,rgba(31,35,44,0));pointer-events:none}
 .ck-fig{position:absolute;right:2px;top:-6px;width:194px;height:auto;padding:0;border:0;background:none;cursor:pointer;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 24%);mask-image:linear-gradient(90deg,transparent 0,#000 24%)}
 .ck-fig .ex-img{width:100%;height:auto;aspect-ratio:300/273;filter:drop-shadow(0 10px 14px rgba(0,0,0,.4))}
 .ck-stage.ohne .ck-fig{right:16px;top:26px;width:84px;-webkit-mask-image:none;mask-image:none}
-.ck-id{position:absolute;left:16px;bottom:8px;width:min(62%,226px);z-index:1;pointer-events:none}
+.ck-id{position:relative;margin:12px 0 8px 16px;width:min(62%,226px);z-index:1;pointer-events:none}
 .ck-id .n{font-family:'Bebas Neue',sans-serif;font-size:var(--fs-30);line-height:.94;letter-spacing:.01em;text-wrap:balance;hyphens:auto;text-shadow:0 2px 10px rgba(0,0,0,.55)}
 .ck-id .m{margin-top:6px;font-size:var(--fs-12);line-height:15px;font-weight:500;color:#c3c9d6;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 .ck-ss-l{margin-bottom:6px;font-size:var(--fs-12);font-weight:600;color:var(--accent)}
 .ck-zu{display:flex;align-items:center;gap:6px;height:44px;margin:-10px 0 -2px;padding:0 4px;border:0;background:none;color:var(--text2);font:600 var(--fs-14) 'Space Grotesk',sans-serif;cursor:pointer}
 .ck-zu .ic{transform:rotate(-90deg)}
 /* Satz-Leiste */
-.ck-rail{display:flex;gap:6px}
+.ck-rail{display:grid;grid-template-columns:repeat(auto-fit,minmax(46px,1fr));gap:6px}
+/* Die Figur ragt unter die Bühne: Tasten liegen darüber und fangen den Tipp. */
+.ck-rail,.ck-partner,.ck-hint.eigen{position:relative;z-index:1}
 .ck-s{flex:1 1 0;min-width:0;height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;border:0;border-radius:14px;background:rgba(255,255,255,.055);color:var(--t3);font-family:inherit}
 .ck-s b{font:600 var(--fs-14)/1 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ck-s small{font-size:var(--fs-11);line-height:1.1;font-weight:500;white-space:nowrap}
@@ -2199,6 +2201,10 @@ code.sr-code{cursor:auto}
 .ck-p{flex:1 1 0;min-width:0;min-height:48px;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:6px 10px;border:0;border-radius:14px;background:rgba(255,255,255,.055);color:var(--text2);font-family:inherit;text-align:left;cursor:pointer;transition:transform var(--dur-micro) var(--sp)}
 .ck-p i{grid-row:1/span 2;font:700 var(--fs-14) 'Space Grotesk',sans-serif;font-style:normal;color:var(--t3)}
 .ck-p span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:var(--fs-12);line-height:14px;font-weight:600;hyphens:auto}
+/* Zu dritt ist es eng: eine Zeile, gekürzt statt mitten im Wort getrennt.
+   Der volle Name der gezeigten Übung steht oben auf der Bühne. */
+.ck-partner:has(.ck-p:nth-child(3)) .ck-p{padding:6px 8px;column-gap:6px}
+.ck-partner:has(.ck-p:nth-child(3)) .ck-p span{display:block;white-space:nowrap;text-overflow:ellipsis;hyphens:none}
 .ck-p small{font-size:var(--fs-11);line-height:14px;color:var(--t3);font-variant-numeric:tabular-nums}
 .ck-p.an{background:rgba(255,255,255,.16);color:var(--text)}
 .ck-p.an i{color:var(--accent)}
@@ -2323,7 +2329,7 @@ code.sr-code{cursor:auto}
 /* Niedrige Bildschirme (iPhone SE, Safari mit Leisten): Die Karte rückt
    zusammen, damit der Knopf ohne Scrollen über der unteren Leiste steht. */
 @media (max-height:760px){
-  .ck-stage{height:98px}
+  .ck-stage{min-height:98px}
   .ck-fig{width:158px;top:-14px}
   .ck-id .n{font-size:26px}
   .ck-rail .ck-s{height:42px}
@@ -2342,7 +2348,7 @@ code.sr-code{cursor:auto}
 }
 
 @media (max-height:600px) and (orientation:portrait){
-  .ck-stage{height:58px}
+  .ck-stage{min-height:58px}
   .ck-fig{width:112px;top:-12px}
   .ck-pm{height:46px}
   .ck-z input{height:44px;font-size:52px}
@@ -3676,7 +3682,7 @@ function startSync(){
       kontoGesehen();
       altenNamenLoeschen();
       const remote=doc.data();
-      const before=JSON.stringify(D),lief=D.active;
+      const before=kanon(D),lief=D.active;
       D=mergeSyncedData(remote);
       /* Vor normalizeData: dort endet ein liegengebliebenes Training auch hier. */
       const woanders=!!lief&&!D.active;
@@ -3697,7 +3703,7 @@ function startSync(){
          Ebenso, wenn noch etwas vom letzten Mal fehlt (Funkloch, cloudOffen):
          dann stimmt die Cloud nicht, auch wenn das Zusammenführen nichts
          ändert. */
-      if(JSON.stringify(D)!==before||cloudOffen)queueCloudSave(true);
+      if(kanon(D)!==before||cloudOffen)queueCloudSave(true);
     }else{
       normalizeData();
       /* Ebenso beim allerersten Anlegen des Kontos. */
@@ -3710,11 +3716,11 @@ function startSync(){
     if(!doc.exists&&!ausCache(doc)&&kontoWarDa()){kontoWeg();return}
     if(doc.exists){
       const remote=doc.data();
-      const before=JSON.stringify(D),lief=D.active;
+      const before=kanon(D),lief=D.active;
       D=mergeSyncedData(remote);
       const woanders=!!lief&&!D.active;
       normalizeData();
-      if(JSON.stringify(D)!==before){
+      if(kanon(D)!==before){
         localStorage.setItem('pb_data',JSON.stringify(D));
         if(woanders)trainingAndersBeendet(lief);
         renderNachAbgleich();
@@ -3725,6 +3731,10 @@ function startSync(){
     if(!ausCache(doc))cloudNachholen();
   },e=>{console.error('PUMPBRAH: Realtime sync fehlgeschlagen',e);updateSyncState(false)});
 }
+/* Vergleicht Inhalte, nicht die Reihenfolge der Schlüssel: Die Cloud schickt
+   auch das eigene Speichern zurück, und die Seite zeichnete sich sonst nach
+   jedem Satz noch einmal neu. */
+function kanon(v){return JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,y)=>(o[y]=x[y],o),{}):x)}
 /* Nach einem Abgleich neu zeichnen — außer es wird gerade eine Zahl auf der
    Übungskarte getippt (21.12.): Das Neuzeichnen nähme dem Feld den Fokus und
    klappte die Tastatur zu. Dann wartet es, bis das Feld verlassen ist. */
@@ -4000,8 +4010,8 @@ function showApp(){normalizeData();document.body.classList.remove('no-nav');docu
   if(autoSavedNotice){try{localStorage.removeItem('pb_timer')}catch{}save();queueCloudSave(true);showAutoSavedNotice()}
   if(!idleWatchAttached){
     idleWatchAttached=true;
-    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkIdleWorkout()});
-    setInterval(checkIdleWorkout,5*60e3);
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkIdleWorkout();tagGewechselt()}});
+    setInterval(()=>{checkIdleWorkout();tagGewechselt()},5*60e3);
   }
   if(IS_STANDALONE)document.documentElement.classList.add('standalone');
   registerServiceWorker();
@@ -7066,7 +7076,7 @@ function commitWeightDelete(){
   renderBio();
 }
 function openExNote(name){document.getElementById('exn-name').textContent=name;document.getElementById('exn-text').value=D.notes[name]||'';document.getElementById('exn-text').dataset.ex=name;om('m-exnote')}
-function saveExNote(){const name=document.getElementById('exn-text').dataset.ex;const txt=document.getElementById('exn-text').value.trim();if(txt)D.notes[name]=txt;else delete D.notes[name];save();cm('m-exnote');renderPL();toast('Notiz gespeichert!')}
+function saveExNote(){const name=document.getElementById('exn-text').dataset.ex;const txt=document.getElementById('exn-text').value.trim();if(txt)D.notes[name]=txt;else delete D.notes[name];save();cm('m-exnote');renderPL();if(D.active)renderWo();toast('Notiz gespeichert!')}
 function startWorkout(pk){
   /* Vorher: eine laufende Session hat jedes `pk` verschluckt und wortlos
      zur alten zurückgeführt — für den Nutzer sah es aus, als hätte der
@@ -7234,6 +7244,8 @@ function deleteSet(ei,si){
      Abgleich die Liste in den acht Sekunden neu gebaut haben kann. */
   const ex=ziel.ex,si2=ziel.si;
   const weg=ex.logged.splice(si2,1)[0];
+  /* Entwürfe gehören zu Satznummern, die es so nicht mehr gibt. */
+  [...ckDrafts.keys()].forEach(k=>{if(k.split('|')[1]===String(ex.id))ckDrafts.delete(k)});
   /* Die Zeit des gelöschten Satzes bleibt stehen (10.11.): Ein Gerät mit
      altem Stand bringt ihn beim Zusammenführen sonst zurück (mergeActive). */
   if(weg&&weg.t&&D.active)D.active.weg=[...(Array.isArray(D.active.weg)?D.active.weg:[]),weg.t].slice(-200);
@@ -7245,7 +7257,9 @@ function deleteSet(ei,si){
     const liste=activeExercisesSafe();
     const zu=liste.includes(ex)?ex:liste.find(e=>e&&ex.id!=null&&e.id===ex.id);
     if(!zu||!Array.isArray(zu.logged)){toast('Diese Übung gehört nicht mehr zur Session');return}
-    zu.logged.splice(Math.min(si2,zu.logged.length),0,weg);
+    /* Mit neuer Zeit: Die alte steht als gelöscht auf beiden Geräten und nähme
+       den Satz beim nächsten Abgleich wieder weg. */
+    zu.logged.splice(Math.min(si2,zu.logged.length),0,weg&&weg.t?{...weg,t:weg.t+1}:weg);
     save();renderWo();
   }});
 }
@@ -7266,8 +7280,9 @@ function skipEx(ei){
     if(D.active.openEx===ei)D.active.openEx=null;
     save();renderWo();
     toastAction(`${exKurz(ex.name)} beendet, ${n===1?'1 Satz zählt':n+' Sätze zählen'}`,'Rückgängig',()=>{
-      if(!activeExercisesSafe().includes(ex))return;
-      ex.sets=Math.max(vorher,ex.logged.length);save();renderWo();
+      const e=activeExercisesSafe()[exIdx(ex.id)];
+      if(!e){toast('Diese Übung gehört nicht mehr zur Session');return}
+      e.sets=Math.max(vorher,e.logged.length);save();renderWo();
     });
     return;
   }
@@ -7277,7 +7292,7 @@ function skipEx(ei){
   ex.skipped=true;
   save();renderWo();
   toastAction(`${ex.name} übersprungen`,'Rückgängig',()=>{
-    const i=activeExercisesSafe().indexOf(ex);
+    const i=exIdx(ex.id);
     if(i>=0)unskipEx(i);
   });
 }
@@ -7385,7 +7400,10 @@ function startTmrInterval(){
        Die Leiste zeichnet sich jetzt selbst neu — sonst behauptet sie
        weiter, die Pause laufe. */
     renderFocusBar();
-    toast('Pause vorbei');
+    /* Eine Meldung mit Knopf („Auch im Plan“, „Rückgängig“) bleibt stehen: Im
+       Kopf steht ohnehin „Los geht’s“. */
+    const tst=document.getElementById('toast');
+    if(!(tst&&tst.classList.contains('show')&&tst.classList.contains('has-b')))toast('Pause vorbei');
     overInt=setInterval(tickTimerBar,500);
   },250);
   persistTimer();
@@ -9642,10 +9660,10 @@ function openPlates(prefill,fromLog){
 }
 /* Von der Karte geöffnet, wandert das Ergebnis dorthin zurück. */
 let plateFromLog=false,plateEi=-1;
-function ckScheiben(ei){const ex=ckEx(ei);if(!ex)return;plateEi=ei;openPlates(ckDraft(ex).w||'',true)}
+function ckScheiben(ei){const ex=ckEx(ei);if(!ex)return;plateEi=ex.id;openPlates(ckDraft(ex).w||'',true)}
 function platesToLog(){
   const w=parseFloat((document.getElementById('plate-w')||{}).value);
-  const d=Number.isFinite(w)&&w>0?ckTouch(plateEi):null;
+  const d=Number.isFinite(w)&&w>0?ckTouch(exIdx(plateEi)):null;
   if(d){d.w=Math.min(2000,w);renderWo()}
   cm('m-plates');
   toast(Number.isFinite(w)&&w>0?`${String(w).replace('.',',')} kg übernommen`:'Kein Gewicht eingetragen');
@@ -10916,14 +10934,15 @@ function wochenStreifen(){
   const heute=(new Date().getDay()+6)%7,mo=new Date();
   mo.setHours(12,0,0,0);mo.setDate(mo.getDate()-heute);
   const woche=Array.from({length:7},(_,i)=>{const d=new Date(mo);d.setDate(mo.getDate()+i);return dateKey(d.toLocaleDateString('de-DE'))});
-  const gemacht=new Set((D.history||[]).filter(h=>h&&woche.includes(dateKey(h.date))).map(h=>h.planKey));
-  const felder=['Mo','Di','Mi','Do','Fr','Sa','So'].map((t,i)=>{
-    const d=new Date(mo);d.setDate(mo.getDate()+i);
-    const dk=dateKey(d.toLocaleDateString('de-DE'));
+  const geplant=t=>Object.keys(D.plan||{}).filter(x=>{const d=D.plan[x].day;return parseDayString(d).includes(t)||String(d||'').includes(t)});
+  /* Eine Einheit an einem anderen Tag als geplant holt einen verpassten Tag
+     dieser Woche auf, jede genau einen. */
+  const extra={};
+  (D.history||[]).forEach(h=>{const i=h?woche.indexOf(dateKey(h.date)):-1;if(i>=0&&!geplant(WEEKDAYS[i]).includes(h.planKey))extra[h.planKey]=(extra[h.planKey]||0)+1});
+  const felder=WEEKDAYS.map((t,i)=>{
+    const dk=woche[i];
     const s=(D.history||[]).filter(h=>h&&dateKey(h.date)===dk).pop();
-    let k=Object.keys(D.plan||{}).find(x=>parseDayString(D.plan[x].day).includes(t));
-    /* Früher in der Woche geplant, aber an einem anderen Tag gemacht: nicht verpasst. */
-    if(k&&i<heute&&gemacht.has(k))k=undefined;
+    const k=geplant(t).find(x=>s||i>=heute||!(extra[x]>0&&extra[x]--));
     const lauft=!!D.active&&i===heute;
     const art=s?'fertig':lauft?'lauft':k?(i<heute?'verpasst':'geplant'):'frei';
     const wort=TAGE[t]+(i===heute?', heute':'')+': '+(s?planDisplayName(s.planKey||'Workout')+' erledigt':lauft?'Training läuft':k?planDisplayName(k)+(i<heute?' nicht gemacht':' geplant'):'Pause');
@@ -10944,7 +10963,7 @@ function histZeigen(key){
 function startHeld(){
   const nk=nextPlanDay();
   const key=D.active?D.active.planKey:nk&&nk.key;
-  if(!key)return '<div class="empty">Kein nächstes Workout gefunden.</div>';
+  if(!key&&!D.active)return '<div class="empty">Kein nächstes Workout gefunden.</div>';
   const p=D.active||D.plan[key];
   const ueb=(p.exercises||[]).filter(e=>!e.skipped);
   const ai=D.active?activeIndex(p.exercises):-1;
@@ -10970,6 +10989,10 @@ function startHeld(){
     `<div class="held-tx"><div class="held-o">${oben}</div><div class="held-t">${esc(planDisplayName(key)||'Workout')}</div><div class="held-m">${unten}</div></div>`+
     knopf+streifen+`</div>`;
 }
+/* Kommt die App am nächsten Tag aus dem Hintergrund, zeigt Start den neuen
+   Tag und die richtige Woche. */
+let dashTag='';
+function tagGewechselt(){if(dashTag&&dashTag!==new Date().toDateString())renderDash()}
 function renderDash(){
   /* Unter dem Wochenvolumen stand eine Zeile mit Frequenz, Tonnage und Ø RIR.
      Sie ist weg (Runde 4): Tonnage und Ø RIR stehen mit denselben Werten in
@@ -10977,6 +11000,7 @@ function renderDash(){
      letzten 7 Tage zählt — die Tonnage meldete so fast immer ein Minus. */
   document.getElementById('d-week-card').innerHTML=buildWeekGauge();
   const jetzt=new Date();
+  dashTag=jetzt.toDateString();
   const tag=document.getElementById('d-tag'),datum=document.getElementById('d-datum');
   if(tag)tag.textContent=jetzt.toLocaleDateString('de-DE',{weekday:'long'});
   if(datum)datum.textContent=jetzt.toLocaleDateString('de-DE',{day:'numeric',month:'long'});
@@ -11324,7 +11348,9 @@ function trimWorkoutTo(budget){
     const drop=open.filter(e=>!heavy(e)).sort((a,b)=>slack(b)-slack(a))[0]
              ||open.sort((a,b)=>slack(b)-slack(a))[0];
     if(!drop)break;
-    drop.skipped=true;
+    /* Gemachte Sätze zählen, auch wenn der Rest wegfällt (wie skipEx). */
+    const n=(drop.logged||[]).length;
+    if(n)drop.sets=n;else drop.skipped=true;
     changes.push('− '+drop.name);
   }
   save();renderWo();
@@ -11437,6 +11463,7 @@ function renderWo(){
   const tf=document.getElementById('wo-timer-bar');
   if(!D.active){
     tf.style.display='none';
+    document.getElementById('wo-sticky-top')?.classList.remove('rest');
     renderWoHead();
     c.innerHTML=`<div class="empty">Kein aktives Workout.<br><br><button class="btn" onclick="startWorkout()">▶ WORKOUT STARTEN</button></div>`;
     return;
@@ -11593,7 +11620,8 @@ function ckKarte(ei){
 let ckWdh=null,ckLang=false;
 function ckHalten(e,ei,k,dir){
   ckLang=false;clearTimeout(ckWdh);
-  const takt=()=>{ckLang=true;ckStep(ei,k,dir);ckWdh=setTimeout(takt,95)};
+  const knopf=e.currentTarget;
+  const takt=()=>{if(!knopf||!knopf.isConnected)return;ckLang=true;ckStep(ei,k,dir);ckWdh=setTimeout(takt,95)};
   ckWdh=setTimeout(takt,380);
   const stop=()=>{clearTimeout(ckWdh);['pointerup','pointercancel','scroll'].forEach(t=>window.removeEventListener(t,stop,true))};
   ['pointerup','pointercancel','scroll'].forEach(t=>window.addEventListener(t,stop,true));
@@ -11629,11 +11657,13 @@ document.addEventListener('beforeinput',e=>{
 /* Kommazahlen gibt es beim Gewicht und bei der Stufe, nicht bei
    Wiederholungen und Minuten. */
 function ckKomma(ex,k){return isCardioExercise(ex)?k==='r':k==='w'}
+function ckZahl(ex,k,text){
+  const v=parseFloat(String(text).replace(',','.'));
+  return Number.isFinite(v)?Math.min(k==='w'?2000:999,Math.max(0,ckKomma(ex,k)?Math.round(v*100)/100:Math.round(v))):null;
+}
 function ckTippen(ei,k,inp){
   const d=ckTouch(ei);if(!d)return;
-  const v=parseFloat(String(inp.value).replace(',','.'));
-  const komma=ckKomma(ckEx(ei),k);
-  d[k]=Number.isFinite(v)?Math.min(k==='w'?2000:999,Math.max(0,komma?Math.round(v*100)/100:Math.round(v))):null;
+  d[k]=ckZahl(ckEx(ei),k,inp.value);
   ckFehler(ei,null);
 }
 function ckFertig(ei,k,inp){const ex=ckEx(ei);if(ex&&!abgleichFeld){const d=ckDraft(ex);inp.value=d[k]===null?'':de(d[k])}}
@@ -11664,9 +11694,15 @@ function ckSave(ei){
     /* Gespeichert wird, was zu sehen ist, auch wenn der Satz inzwischen eine
        andere Nummer hat. */
     const d=ckDraft(ex);d.touched=true;
-    ['w','r'].forEach(k=>{const v=parseFloat(String(karte.querySelector(`.ck-f.${k} input`).value).replace(',','.'));d[k]=Number.isFinite(v)?v:null});
+    ['w','r'].forEach(k=>{d[k]=ckZahl(ex,k,karte.querySelector(`.ck-f.${k} input`).value)});
+    const rir=karte.querySelector('.rir-c.sel'),notiz=karte.querySelector('.ck-note');
+    if(rir)d.rir=+rir.dataset.v;
+    if(notiz)d.note=notiz.value;
   }
   const d=ckDraft(ex),cardio=isCardioExercise(ex);
+  /* Leeres Gewicht fragt nach (21.12.): Die Wiederholungen stehen schon da, und
+     ein Tipp speicherte sonst Bankdrücken mit 0 kg. */
+  if(!cardio&&d.w===null&&d.r>=1&&!ohneHantel(ex)){ckFehler(ei,'Gewicht eintragen. 0 heißt: ohne Zusatzgewicht','w');return}
   if((cardio?d.w:d.r)>=1){
     ckSavedAt=Date.now();
     const id=ckId(ex);
@@ -11676,6 +11712,14 @@ function ckSave(ei){
     return;
   }
   ckFehler(ei,cardio?'Minuten eintragen':'Wiederholungen eintragen',cardio?'w':'r');
+}
+/* Übungen mit dem eigenen Körper, Aufwärmen und Dehnen: Leeres Gewicht heißt
+   dort 0. Bei allen anderen fragt die Karte nach. */
+function ohneHantel(ex){
+  const n=String(ex.name||'');
+  if(ex.type&&ex.type!=='main')return true;
+  return /Klimmzüge|Chin-?ups?|\bDips?\b|Liegestütz|Push[ -]?ups?|Plank|stütz\b|Beinheben|Knieheben|\bCrunches\b|Sit-?ups?|V-Ups|Toes to Bar|Dragon Flag|Ab Wheel|Twist|Körpergewicht|Bodyweight|Nordic|Glute Ham|Rückenstrecker|Hyperextension|Pistol|Sissy|Kosaken|Spanish|Step-Ups|Ausfallschritt|Hollow|Dead Bug|Bird Dog|Ring Rows|Gymnastikball|Beckenheben|einbeinig$|gehend/i.test(n)
+    &&!/Maschine|Kabel|Beinpresse|Beinstrecker|Beinbeuger|Kreuzheben|KH|Langhantel/i.test(n);
 }
 /* Bei einer Stange hilft der Scheibenrechner, bei Maschine, Kabel und
    Kurzhantel nicht. */
@@ -12012,8 +12056,10 @@ function openPlanMenu(){
 /* Ein Kontextmenü statt sechs Buttons pro Zeile — auf dem Handy ist
    Bildschirmbreite die knappste Ressource. */
 function openExerciseMenu(ei){
-  const ex=activeExercisesSafe()[ei];
+  const ex=ckEx(ei);
   if(!ex)return;
+  ei=activeExercisesSafe().indexOf(ex);
+  const platz=`exIdx('${jsStr(ex.id)}')`;
   const safe=jsStr(ex.name);
   document.getElementById('alt-title').textContent=ex.name;
   document.getElementById('alt-sub').textContent=`${muscleName(ex.muscle)} · ${ex.logged.length}/${ex.sets} Sätze geloggt`;
@@ -12022,14 +12068,15 @@ function openExerciseMenu(ei){
   const liste=activeExercisesSafe();
   document.getElementById('alt-list').innerHTML=
     (ex.skipped
-      ?`<button class="alt-item" onclick="cm('m-alt');unskipEx(${ei})"><span class="alt-ico">↩</span><span style="flex:1"><div class="alt-name">Doch machen</div><div class="alt-meta">Übersprungen rückgängig</div></span></button>`
+      ?`<button class="alt-item" onclick="cm('m-alt');unskipEx(${platz})"><span class="alt-ico">↩</span><span style="flex:1"><div class="alt-name">Doch machen</div><div class="alt-meta">Übersprungen rückgängig</div></span></button>`
       :ex.logged.length>=ex.sets?''
-      :`<button class="alt-item" onclick="cm('m-alt');skipEx(${ei})"><span class="alt-ico">⏭</span><span style="flex:1"><div class="alt-name">${ex.logged.length?'Rest überspringen':'Übung überspringen'}</div><div class="alt-meta">${ex.logged.length?(ex.logged.length===1?'Dein Satz zählt':`Deine ${ex.logged.length} Sätze zählen`):'Zählt nicht in die Session'}</div></span></button>`)+
-    (ex.sets>Math.max(1,ex.logged.length)?`<button class="alt-item" onclick="cm('m-alt');adjustActiveSets(${ei},-1)"><span class="alt-ico">${icon('minus',20)}</span><span style="flex:1"><div class="alt-name">Ein Satz weniger</div><div class="alt-meta">Heute ${esc(ex.sets-1)} statt ${esc(ex.sets)}</div></span></button>`:'')+
+      :`<button class="alt-item" onclick="cm('m-alt');skipEx(${platz})"><span class="alt-ico">⏭</span><span style="flex:1"><div class="alt-name">${ex.logged.length?'Rest überspringen':'Übung überspringen'}</div><div class="alt-meta">${ex.logged.length?(ex.logged.length===1?'Dein Satz zählt':`Deine ${ex.logged.length} Sätze zählen`):'Zählt nicht in die Session'}</div></span></button>`)+
+    (ex.sets>Math.max(1,ex.logged.length)?`<button class="alt-item" onclick="cm('m-alt');adjustActiveSets(${platz},-1)"><span class="alt-ico">${icon('minus',20)}</span><span style="flex:1"><div class="alt-name">Ein Satz weniger</div><div class="alt-meta">Heute ${esc(ex.sets-1)} statt ${esc(ex.sets)}</div></span></button>`:'')+
+    (planStelle(ex)>=0?`<button class="alt-item" onclick="cm('m-alt');tauschInPlan(activeExercisesSafe()[${platz}]?.id)"><span class="alt-ico">${icon('swap',20)}</span><span style="flex:1"><div class="alt-name">Dauerhaft im Plan</div><div class="alt-meta">Statt ${esc(exKurz(ex.statt))}</div></span></button>`:'')+
     `<button class="alt-item" onclick="cm('m-alt');openExNote('${safe}')"><span class="alt-ico">${icon('note',20)}</span><span style="flex:1"><div class="alt-name">Notiz zur Übung</div><div class="alt-meta">Wird bei jeder Session angezeigt</div></span></button>`+
-    (woMoveTarget(liste,ei,-1)>=0?`<button class="alt-item" onclick="cm('m-alt');moveActiveExercise(${ei},-1)"><span class="alt-ico">↑</span><span style="flex:1"><div class="alt-name">Nach oben schieben</div><div class="alt-meta">Reihenfolge in dieser Session</div></span></button>`:'')+
-    (woMoveTarget(liste,ei,1)>=0?`<button class="alt-item" onclick="cm('m-alt');moveActiveExercise(${ei},1)"><span class="alt-ico">↓</span><span style="flex:1"><div class="alt-name">Nach unten schieben</div><div class="alt-meta">Reihenfolge in dieser Session</div></span></button>`:'')+
-    `<button class="alt-item" style="border-color:color-mix(in srgb,var(--red) 30%,transparent)" onclick="cm('m-alt');removeActiveExercise(${ei})"><span class="alt-ico">${icon('trash',20)}</span><span style="flex:1"><div class="alt-name" style="color:var(--red)">Aus dieser Session entfernen</div><div class="alt-meta">Plan bleibt unverändert</div></span></button>`;
+    (woMoveTarget(liste,ei,-1)>=0?`<button class="alt-item" onclick="cm('m-alt');moveActiveExercise(${platz},-1)"><span class="alt-ico">↑</span><span style="flex:1"><div class="alt-name">Nach oben schieben</div><div class="alt-meta">Reihenfolge in dieser Session</div></span></button>`:'')+
+    (woMoveTarget(liste,ei,1)>=0?`<button class="alt-item" onclick="cm('m-alt');moveActiveExercise(${platz},1)"><span class="alt-ico">↓</span><span style="flex:1"><div class="alt-name">Nach unten schieben</div><div class="alt-meta">Reihenfolge in dieser Session</div></span></button>`:'')+
+    `<button class="alt-item" style="border-color:color-mix(in srgb,var(--red) 30%,transparent)" onclick="cm('m-alt');removeActiveExercise(${platz})"><span class="alt-ico">${icon('trash',20)}</span><span style="flex:1"><div class="alt-name" style="color:var(--red)">Aus dieser Session entfernen</div><div class="alt-meta">Plan bleibt unverändert</div></span></button>`;
   om('m-alt');
 }
 /* Ohne geloggte Sätze geht die Übung sofort. Mit Sätzen fragt ein eigenes
@@ -12042,7 +12089,7 @@ function removeActiveExercise(ei,ok){
     const n=ex.logged.length;
     askSheet({titel:'Übung entfernen?',
       folge:`„${ex.name}“ hat ${n===1?'einen geloggten Satz. Er geht':n+' geloggte Sätze. Sie gehen'} mit der Übung aus dieser Session verloren; dein Plan bleibt, wie er ist.`,
-      tat:'Übung entfernen',fn:()=>{const j=activeExercisesSafe().indexOf(ex);if(j>=0)removeActiveExercise(j,true)}});
+      tat:'Übung entfernen',fn:()=>{const j=exIdx(ex.id);if(j>=0)removeActiveExercise(j,true)}});
     return;
   }
   a.splice(ei,1);
@@ -12844,7 +12891,7 @@ function renderLibraryEditor(q){
    Suche über die ganze Bibliothek, und der Nutzer entscheidet über Sätze
    und darüber, ob der Tausch dauerhaft in den Plan wandert.
    ========================================================================== */
-let altState={ei:-1,query:'',scope:'smart',list:[]};
+let altState={id:null,query:'',scope:'smart',list:[]};
 function getAlternativeExercises(current,scope,query){
   const byName=new Map();
   const curKind=detectMovePattern(current.name,current.muscle,current.type);
@@ -12879,7 +12926,7 @@ function renderAlternativeButton(ex,idx){
     `<span class="alt-go">Tauschen</span></button>`;
 }
 function renderAlternativeList(){
-  const current=activeExercisesSafe()[altState.ei];
+  const current=activeExercisesSafe()[exIdx(altState.id)];
   if(!current)return;
   altState.list=getAlternativeExercises(current,altState.scope,altState.query);
   const box=document.getElementById('alt-list');
@@ -12905,10 +12952,13 @@ function setAltQuery(q){
   if(next){next.focus();if(pos!==null)try{next.setSelectionRange(pos,pos)}catch{}}
   void box;
 }
+/* Fenster merken sich die Übung an ihrer Kennung, nicht an ihrem Platz: Ein
+   Abgleich kann die Liste umstellen, während das Fenster offen ist. */
+function exIdx(id){return activeExercisesSafe().findIndex(e=>e&&String(e.id)===String(id))}
 function openAlternative(ei){
-  const current=activeExercisesSafe()[ei];
+  const current=ckEx(ei);
   if(!current)return;
-  altState={ei,query:'',scope:'smart',list:[]};
+  altState={id:current.id,query:'',scope:'smart',list:[]};
   document.getElementById('alt-title').textContent='Alternative wählen';
   document.getElementById('alt-sub').innerHTML=`<b>${esc(current.name)}</b> ersetzen · ${esc(muscleName(current.muscle))} · ${esc(MOVE_META[detectMovePattern(current.name,current.muscle,current.type)].label)}`;
   renderAlternativeList();
@@ -12917,10 +12967,11 @@ function openAlternative(ei){
 /* Ein Tipp tauscht sofort, für heute (21.12.). Vorher kam nach der Auswahl
    noch ein Fenster mit drei Möglichkeiten — am besetzten Gerät ein Schritt zu
    viel. Dauerhaft wird es über „Auch im Plan“ in der Meldung. */
-function swapActiveExercise(ei,altIndex){
-  const targetIndex=Number.isInteger(+ei)?+ei:altState.ei;
+function swapActiveExercise(altIndex){
+  const targetIndex=exIdx(altState.id);
   const picked=altState.list&&altState.list[+altIndex];
-  if(!activeExercisesSafe()[targetIndex]||!picked)return false;
+  if(!picked)return false;
+  if(targetIndex<0){cm('m-alt');toast('Diese Übung gehört nicht mehr zur Session');return false}
   commitSwap(targetIndex,picked);
   return true;
 }
@@ -12959,26 +13010,42 @@ function commitSwap(targetIndex,picked){
   }else{
     D.active.exercises[targetIndex]=swapped;
   }
-  if(D.active.openEx===targetIndex&&hadLogs)D.active.openEx=null;
+  const o=D.active.openEx;
+  if(hadLogs&&o===targetIndex)D.active.openEx=null;else if(hadLogs&&typeof o==='number'&&o>targetIndex)D.active.openEx=o+1;
+  /* Merkt sich, wen sie ersetzt: „Dauerhaft im Plan“ steht so auch noch im
+     Menü der Übung, wenn die Meldung längst weg ist. */
+  swapped.statt=old.statt||old.name;
   save();cm('m-alt');renderWo();
-  const planKey=D.active.planKey,name=exKurz(swapped.name);
-  const stelle=()=>((D.plan[planKey]||{}).exercises||[]).findIndex(e=>libKey(e.name)===libKey(old.name));
-  if(stelle()<0){toast(name+' eingesetzt');return}
-  toastAction(name+' für heute eingesetzt','Auch im Plan',()=>{
-    const pi=stelle();
-    if(pi<0){toast('Die Übung steht nicht mehr im Plan');return}
-    const ex=D.plan[planKey].exercises;
-    ex[pi]=normalizeExercise({...swapped,sets:umfang,ss:ex[pi].ss||null,logged:undefined});
-    markPlanDirty();save();renderPL();
-    toast('Im Plan gespeichert');
-  });
+  const name=exKurz(swapped.name);
+  if(planStelle(swapped)<0){toast(name+' eingesetzt');return}
+  const tag=D.active.planKey;
+  toastAction(name+' für heute eingesetzt','Auch im Plan',()=>tauschInPlan(swapped.id,tag,swapped));
+}
+/* Platz der ersetzten Übung im Plan des Tages, -1 ohne Tausch oder wenn
+   zurückgetauscht wurde. */
+function planStelle(ex,key=D.active&&D.active.planKey){
+  const tag=D.plan[key];
+  if(!ex||!ex.statt||!tag||libKey(ex.statt)===libKey(ex.name))return -1;
+  return(tag.exercises||[]).findIndex(e=>libKey(e.name)===libKey(ex.statt));
+}
+/* Der Plan behält seine Satzzahl: Heute kann sie durch Mesozyklus, Entlastung
+   oder „Wenig Zeit“ kleiner sein. */
+function tauschInPlan(id,key=D.active&&D.active.planKey,ersatz){
+  /* Das Training kann inzwischen beendet sein; der Tausch gilt trotzdem. */
+  const neu=activeExercisesSafe().find(e=>e.id===id)||ersatz,pi=planStelle(neu,key);
+  if(pi<0){toast('Die Übung steht nicht mehr im Plan');return}
+  const ex=D.plan[key].exercises,{statt,logged,skipped,...rest}=neu;
+  ex[pi]=normalizeExercise({...rest,id:neueUebungsId(),sets:ex[pi].sets,ss:ex[pi].ss||null});
+  delete neu.statt;
+  markPlanDirty();save();renderPL();
+  toast('Im Plan gespeichert');
 }
 document.addEventListener('click',function(e){
   const btn=e.target.closest&&e.target.closest('#alt-list [data-alt-index]');
   if(!btn)return;
   e.preventDefault();
   e.stopPropagation();
-  swapActiveExercise(altState.ei,parseInt(btn.dataset.altIndex,10));
+  swapActiveExercise(parseInt(btn.dataset.altIndex,10));
 });
 ensureUIState();
 if(D.ui.avatar===undefined)D.ui.avatar='';
